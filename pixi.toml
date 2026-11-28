@@ -24,6 +24,7 @@ joblib = ">=1.6.0,<2"
 threadpoolctl = ">=3.7.0,<4"
 
 [tasks]
+checkpoint3 = { cmd = "jupyter nbconvert --to html --execute Checkpoint3.ipynb --output checkpoint3 --output-dir output --ExecutePreprocessor.timeout=1800 --ExecutePreprocessor.kernel_name=python3", depends-on = ["checkpoint2"] }
 checkpoint2 = { cmd = "jupyter nbconvert --to html --execute checkpoint2.ipynb --output-dir output --ExecutePreprocessor.timeout=1800", depends-on = ["checkpoint1"] }
 checkpoint1 = "jupyter nbconvert --to html --execute checkpoint1.ipynb --output-dir output --ExecutePreprocessor.timeout=1800"
 lab = "jupyter lab"

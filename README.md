@@ -1,82 +1,135 @@
-# BIOSTAT 707 — ICU mortality project
+# BIOSTAT707 — ICU Mortality Prediction
 
-PhysioNet Challenge 2012 set-a: cohort description (Checkpoint 1) and predictive modeling (Checkpoint 2).
+Siyu Gong
 
-## Data and environment
 
-Install Pixi and place the supplied, extracted data in the repository:
+## 1. Data
+
+Set A contains 4,000 ICU stays and 554 deaths (13.85%). I used it for model development. Set B contains 4,000 stays and 568 deaths (14.20%), and set C contains 4,000 stays and 585 deaths (14.63%). I used B and C to evaluate the saved model.
+
+Place the extracted data in this structure:
 
 ```text
 data/
-├── set-a/           # 4,000 ICU record files, e.g. 132539.txt
-└── Outcomes-a.txt
+├── set-a/
+├── Outcomes-a.txt
+├── set-b/
+├── Outcomes-b.txt
+├── set-c/
+└── Outcomes-c.txt
 ```
 
-Raw data are not committed. Checkpoint 1 reads `data/`, checks the original value ranges, and then changes impossible values and −1 codes to NaN before creating `output/set-a_long.csv` and `output/set-a_wide.csv`. The cleaning code is written directly in Section 4 of the notebook.
+Each set folder contains 4,000 patient files. The dataset uses the ODC-BY 1.0 license.
 
-Checkpoint 2 reads only `output/set-a_wide.csv` and uses its cleaned summaries directly.
+## 2. Checkpoint 1: Data cleaning and description
 
-All three models fill missing numeric predictors with the training-fold mean of each feature; Gender and ICUType use the training-fold mode. Counts and missingness indicators are retained. All three models standardize inputs after imputation and encoding using training-fold statistics. It does not repeat raw cleaning or aggregation. Both checkpoints write under `output/`.
+In `checkpoint1.ipynb`, I checked patient IDs, outcome records, and original value ranges. I treated negative values, nonfinite values, invalid category codes, and values outside the cleaning ranges as missing.
 
-## Run and read the reports
+I summarized measurements within the first 48 hours using count, first, last, minimum, maximum, and mean values, together with missingness indicators. I then compared patient characteristics and mortality across outcome groups and examined missingness across variables and time.
 
-From the repository directory:
+The cleaned patient-level table is saved as `output/set-a_wide.csv` for Checkpoint 2.
+
+## 3. Checkpoint 2: Model development
+
+In `checkpoint2.ipynb`, I compared Ridge logistic regression, restricted cubic spline logistic regression, and random forest. Ridge and random forest used 222 predictors. The spline model used 15 inputs selected from Ridge coefficients within each training fold.
+
+I used training-fold means for numerical imputation and modes for categorical imputation, followed by one-hot encoding and standardization. Five shared stratified folds were used to select parameters by mean log loss and report performance. The random seed was 707. Reusing these folds for tuning and evaluation introduces selection optimism.
+
+Mean CV AUROC was 0.842 for Ridge, 0.823 for splines, and 0.845 for random forest. I selected Ridge with `C = 0.01` because its AUROC was within 0.01 of the best result and its coefficients were easier to interpret. I fitted the selected pipeline on all of set A and saved it for Checkpoint 3.
+
+## 4. Checkpoint 3: Evaluation on sets B and C
+
+In `Checkpoint3.ipynb`, I loaded the saved Ridge pipeline and applied it to sets B and C. Feature construction followed the same rules as set A. Imputation, encoding, scaling, and model parameters came from the saved set-A pipeline.
+
+The analysis includes:
+
+- AUROC with 1,000 patient-bootstrap confidence intervals and comparisons with SAPS-I and SOFA.
+- A comparison of set-A CV performance with results on B and C.
+- A precision–recall curve on set B, using mortality as the baseline.
+- LOWESS calibration curves with 200-bootstrap confidence bands and risk distributions on B and C.
+- Calibration intercept, calibration slope, Brier score, and scaled Brier score.
+- Decision curves for Ridge, SOFA, reviewing all patients, and reviewing no patients.
+- An illustrative 20% threshold for additional clinician review, followed by sensitivity, PPV, patients flagged per 100, Event 1 score, and net benefit.
+- Set-B subgroup results by age, sex, and ICU type.
+- Ridge coefficients and five highest-risk survivors plus five lowest-risk deaths, with patient-level prediction drivers.
+
+I used set-A score means to fill missing benchmark scores. For decision curves, I converted SOFA scores into probabilities using a logistic regression fitted on set A.
+
+The 20% threshold was informed by the B/C risk distributions and outcomes. I report it as an exploratory example for additional clinician review.
+
+## 5. Main results
+
+Ridge achieved an AUROC of 0.862 on set B and 0.865 on set C. Calibration intercepts were −0.029 and 0.016, and calibration slopes were 1.092 and 1.034. Brier scores were 0.088 and 0.092.
+
+At the 20% threshold, the model flagged about 23 patients per 100 in set B and 22 in set C. Sensitivity was approximately 71% and 68%, and PPV was about 44% in both sets. These results describe the workload and detection rate of the proposed review strategy.
+
+On set B, AUROC was 0.896 in the youngest age group and 0.828 in the oldest group. Male and female AUROCs were similar, at 0.864 and 0.861. Age and the last GCS value had the largest positive and negative standardized Ridge coefficients, respectively.
+
+## 6. How to run
+
+Run these commands from the project directory:
 
 ```bash
-pixi run --locked checkpoint2
+pixi install --locked
+pixi run --locked lab
 ```
 
-The `checkpoint2` Pixi task depends on `checkpoint1`. This single command first executes Checkpoint 1 to clean raw measurements and generate its long/wide tables, then executes Checkpoint 2. The dependency runs Checkpoint 1 each time this command is invoked. To run Checkpoint 1 alone, use `pixi run --locked checkpoint1`.
+Open the notebook in JupyterLab and use the project Python kernel. For Checkpoint 3, run the cells in order with the saved CP2 files available in `output/`.
 
-The rendered reports are:
-
-- `output/checkpoint1.html`: data checks, cohort characteristics, outcomes, and missingness.
-- `output/checkpoint2.html`: five-fold cross-validation (without nesting), ridge logistic regression, restricted cubic spline logistic regression, random forest, SAPS-I/SOFA benchmarks, interpretation, and final model choice.
-
-
-On this laptop, the latest locked run took about 57 seconds for Checkpoint 1 → Checkpoint 2, including about 37 seconds for the Checkpoint 2 analysis. Checkpoint 1 plus notebook startup/export accounts for about 20 seconds. This excludes environment downloads; runtime varies by machine.
-
-## Checkpoint 2 implementation
-
-- `checkpoint2.ipynb` is the modeling report and analysis entry point. The committed notebook has cell outputs removed by nbstripout; results are in the HTML report.
-- All preprocessing, feature selection, splines, and model definitions are written in `checkpoint2.ipynb`.
-- There are 222 predictors from the cleaned wide table. IDs, outcomes, benchmark scores, and first-value summaries are excluded; the MechVent summaries are replaced by a documentation indicator.
-- Fixed seed: 707. Five shared stratified folds and four tuning configurations per model. Hyperparameters minimize mean CV log loss. The same folds are reused for evaluation, so reported scores may be optimistic.
-- Numeric feature means, categorical modes, spline knots, encoding, and scaling are fitted inside the cross-validation pipelines. No validation stays contribute to those estimates.
-- Model 1 is ridge logistic regression with all 222 candidate inputs. Model 2 uses the top 15 original inputs by absolute standardized ridge coefficient (maximum across dummy coefficients for categorical inputs). Its ridge selector uses the C selected for Model 1 and fits within every training split, without additional CV. Continuous selected measurements use restricted cubic splines; counts enter linearly. The final 15 inputs match the full-data Model 1 ranking.
-- Model 3 is a random forest with 300 trees. The four settings combine maximum depth 10 or unlimited with minimum leaf size 1 or 5; max_features is sqrt. Each model section separately lists its tuning grid and per-fold AUROC with mean and SD.
-- Final choice: keep models within 0.01 of the best mean fold AUROC, then prefer ridge, splines and random forest in that order. Both hyperparameter and model-family selection can make the winning CV estimate optimistic.
-
-Important generated files:
-
-```text
-output/checkpoint2.html
-output/cp2_final_model.joblib       # Fitted preprocessing and final model
-output/cp2_oof_predictions.csv      # IDs, outcomes, folds, 3 model risks, 2 benchmark scores
-output/cp2_metadata.json            # Input order, selected settings, package versions, timing
-output/cp2_comparison.csv           # Five approaches: per-fold AUROC, mean, SD
-output/cp2_fold_metrics.csv         # Model AUROC, log loss, Brier by fold
-output/cp2_tuning.csv               # Five-fold candidate scores and selected settings
-output/cp2_ridge_importance.csv     # Full ridge ranking of original inputs
-output/cp2_spline_selected_features.csv # Final 15 inputs and fold selection counts
-output/cp2_spline_fold_features.csv # Separate top-15 list for each training fold
-output/cp2_modeling_table.csv       # Cleaned 222 inputs and outcome; NaN retained before fold imputation
-output/cp2_imputation_means.csv     # Numeric feature means from the full-data ridge fit
-output/cp2_fold_imputation_means.csv # Numeric feature means from each training ridge fit
-output/raw_cleaning_summary.csv    # CP1: separate original-missing/extreme counts, retained ranges, descriptive means
-output/raw_cleaning_removed.csv    # CP1: masked original records, IDs, times and MissingRaw/Impossible flags
-```
-
-The output directory also contains the plotted figures, spline effects, and full ridge coefficients.
-
-## Git submission
-
-Commit notebook sources, README, `pixi.toml`, `pixi.lock`, `.gitignore`, `.gitattributes`, and the two HTML reports. Raw data, the local environment and generated supporting files stay local.
-
-In each clone, enable notebook output stripping before committing:
+To execute the full workflow and export all three HTML reports:
 
 ```bash
-pixi run nbstripout --install --attributes .gitattributes
+pixi run --locked checkpoint3
 ```
 
-Before submission, clone the repository into a fresh directory, provide `data/`, and run only `pixi run --locked checkpoint2`.
+This task runs Checkpoint 1, then Checkpoint 2, then Checkpoint 3. It rebuilds the set-A model before evaluating it on B and C.
+
+To run Checkpoint 3 using the existing saved CP2 model:
+
+```bash
+pixi run --locked jupyter nbconvert --to html --execute Checkpoint3.ipynb --output checkpoint3 --output-dir output --ExecutePreprocessor.timeout=1800 --ExecutePreprocessor.kernel_name=python3
+```
+
+To export the currently saved Checkpoint 3 outputs:
+
+```bash
+pixi run --locked jupyter nbconvert --to html Checkpoint3.ipynb --output checkpoint3 --output-dir output
+```
+
+If you use Jupyter outside Pixi, register the project kernel:
+
+```bash
+pixi run --locked python -m ipykernel install --user --name biostat707-pixi --display-name "Python (BIOSTAT707 Pixi)"
+```
+
+Then select `Python (BIOSTAT707 Pixi)`. The saved CP2 model uses scikit-learn 1.9.1.
+
+## 7. Files and outputs
+
+| File | Contents |
+|---|---|
+| `checkpoint1.ipynb` | Cleaning, cohort description, and missingness |
+| `checkpoint2.ipynb` | Model development, comparison, and selection |
+| `Checkpoint3.ipynb` | Held-out evaluation, interpretation, and conclusions |
+| `pixi.toml`, `pixi.lock` | Environment and task configuration |
+| `output/checkpoint1.html` | Checkpoint 1 report |
+| `output/checkpoint2.html` | Checkpoint 2 report |
+| `output/checkpoint3.html` | Checkpoint 3 report |
+| `output/cp2_final_model.joblib` | Saved Ridge pipeline |
+| `output/cp2_metadata.json` | Input columns, model settings, and package version |
+| `output/cp3_predictions_b.csv`, `output/cp3_predictions_c.csv` | Patient-level test predictions |
+| `output/cp3_run_info.json` | Run settings and saved-model hash |
+
+The output folder also contains analysis tables and figures. Commit the notebooks, README, environment files, and exported reports. Save the reports before stripping notebook outputs for submission.
+
+## 8. Limitations
+
+The analysis covers patients with ICU stays of at least 48 hours and uses the full first 48 hours for prediction. All three datasets come from the same source and reflect historical ICU care. Validation in other hospitals and current clinical settings is a next step.
+
+Mean imputation leaves uncertainty about missing measurements, and summary features lose temporal detail. Testing frequency and treatment records reflect care practices as well as patient condition. Bootstrap intervals describe evaluation-sample uncertainty with the model held fixed. The exploratory threshold and subgroup findings need independent assessment.
+
+## 9. AI use statement
+
+I used AI across the three checkpoints to help check data quality, identify implausible values, organize a reporting checklist, and implement parts of the code for preprocessing, model fitting, evaluation, and plotting. I made the analytical decisions, including cleaning rules, model selection, subgroup definitions, and the threshold to examine, and reviewed the results and their interpretation.
+
+AI reduced my coding workload and helped me organize the analyses. As the tasks became more complex, I found its suggested workflows harder to follow and sometimes unnecessarily complicated. Decisions about meaningful comparisons, clinical thresholds, and the interpretation of results required my own judgment.
