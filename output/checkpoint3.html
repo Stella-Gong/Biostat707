@@ -7989,7 +7989,7 @@ The saved CP2 pipeline applies its category encoding, standardization and ridge 
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Table 1 shows the evaluation sample sizes and death rates. set-a: 4,000 stays, 554 deaths (13.85%); set-b: 4,000 stays, 568 deaths (14.20%); set-c: 4,000 stays, 585 deaths (14.62%). These rates describe different case mixes; they are not measures of model accuracy.</p>
+<p>Table 1 shows the evaluation sample sizes and death rates. set-a: 4,000 stays, 554 deaths (13.85%); set-b: 4,000 stays, 568 deaths (14.20%); set-c: 4,000 stays, 585 deaths (14.62%).</p>
 </div>
 </div>
 </div>
@@ -8288,7 +8288,7 @@ The saved CP2 pipeline applies its category encoding, standardization and ridge 
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <ul>
-<li><p>The CV AUROC on set-a was 0.842, compared with 0.862 on set-b and 0.865 on set-c. Thus, the CV estimate was slightly lower than both held-out estimates.</p>
+<li><p>The CV AUROC on set-a was 0.842, compared with 0.862 on set-b and 0.865 on set-c. The CV estimate was slightly lower than both held-out estimates.</p>
 </li>
 <li><p>CP2 used the same folds for tuning and evaluation, which may cause selection optimism.</p>
 </li>
@@ -8456,8 +8456,6 @@ The saved CP2 pipeline applies its category encoding, standardization and ridge 
 <li><p><strong>Brier score:</strong> Scores were 0.088 and 0.092. Lower values indicate smaller probability prediction errors.</p>
 </li>
 <li><p><strong>Scaled Brier:</strong> Values of 0.278 and 0.264 indicate approximately 27.8% and 26.4% lower squared error than assigning everyone their evaluation set’s mortality rate.</p>
-</li>
-<li><p><strong>Interpretation:</strong> The results suggest good overall calibration.</p>
 </li>
 </ul>
 </div>
@@ -9483,11 +9481,11 @@ The cutpoints are 58 and 75 years: <strong>≤58</strong>, <strong>&gt;58–75</
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="3.8-Written-conclusions">3.8 Written conclusions<a class="anchor-link" href="#3.8-Written-conclusions">¶</a></h2><h3 id="Step-14.-State-what-the-model-can-and-cannot-do">Step 14. State what the model can and cannot do<a class="anchor-link" href="#Step-14.-State-what-the-model-can-and-cannot-do">¶</a></h3><p><strong>Clinical usefulness.</strong> The frozen Ridge model achieved AUROCs of 0.862 and 0.865 on sets B and C. Calibration intercepts were close to 0 and slopes were close to 1, suggesting good discrimination and overall calibration in these two test sets. At a 20% threshold, approximately 22–23 patients per 100 were flagged, identifying about 68%–71% of deaths. However, only about 44% of flagged patients ultimately died. Using the model to trigger additional clinician review would therefore require evaluating many patients who ultimately survived, while still missing approximately 29%–32% of deaths. I consider the model more suitable as an aid to further assessment than as a sole basis for determining treatment intensity or limiting treatment.</p>
+<h2 id="3.8-Written-conclusions">3.8 Written conclusions<a class="anchor-link" href="#3.8-Written-conclusions">&#182;</a></h2><h3 id="Step-14.-State-what-the-model-can-and-cannot-do">Step 14. State what the model can and cannot do<a class="anchor-link" href="#Step-14.-State-what-the-model-can-and-cannot-do">&#182;</a></h3><p><strong>Clinical usefulness.</strong> The frozen Ridge model achieved AUROCs of 0.862 and 0.865 on sets B and C. Calibration intercepts were close to 0 and slopes were close to 1, suggesting good discrimination and overall calibration in these two test sets. At a 20% threshold, approximately 22–23 patients per 100 were flagged, identifying about 68%–71% of deaths. However, only about 44% of flagged patients ultimately died. Using the model to trigger additional clinician review would therefore require evaluating many patients who ultimately survived, while still missing approximately 29%–32% of deaths. I consider the model suitable as an aid to further assessment or early detection.</p>
 <p><strong>Prediction time and target population.</strong> The model uses the full first 48 hours of ICU data, and the dataset excludes ICU stays shorter than 48 hours. Therefore, the results apply only to patients who reach this observation point.</p>
-<p><strong>Performance across datasets and generalizability.</strong> AUROCs on sets B and C were higher than the cross-validation estimate of 0.842 on set A, suggesting that discrimination was maintained across these datasets. However, all three sets came from the same data source, so these results do not establish generalizability across institutions.</p>
-<p><strong>Causal interpretation.</strong> The coefficient for a mechanical ventilation record is negative. This means that, with the other variables in the model held the same, patients with a ventilation record get a lower predicted risk. But patients are not chosen for ventilation at random. Whether a patient is ventilated may depend on their illness severity, type of surgery, and treatment decisions.Measurement counts work the same way. In my model, the number of temperature measurements has a negative coefficient, and the number of GCS measurements has a positive coefficient. This means that different recording patterns carry predictive information. It does not mean that measuring temperature more often lowers the risk of death, or that measuring GCS more often raises it. Measurement counts may be affected by the patient's condition, how closely clinicians are watching, and ICU monitoring routines.</p>
-<p><strong>Subgroups analysis.</strong> AUROC differed by about 0.068 between the youngest and oldest groups, so this age difference needs further study. Performance was similar for males and females. Results varied across ICU types. The cardiac surgery recovery group had only 34 deaths, making its estimate less precise.</p>
+<p><strong>Performance across datasets and generalizability.</strong> AUROCs on sets B and C were higher than the cross-validation estimate of 0.842 on set A, suggesting that the model performs well across these datasets.</p>
+<p><strong>Causal interpretation.</strong> The coefficient for a mechanical ventilation record is negative. This means that, with the other variables in the model held the same, patients with a ventilation record get a lower predicted risk. But whether a patient is ventilated is related to their illness severity. Measurement counts work the same way. The number of temperature measurements has a negative coefficient, and the number of GCS measurements has a positive coefficient. This means that measurement counts carry predictive information. It is affected by the patient's condition and how closely clinicians are watching.</p>
+<p><strong>Subgroups analysis.</strong> AUROC differed by about 0.068 between the youngest and oldest groups. Performance was similar for males and females. Results varied across ICU types. The cardiac surgery recovery group had only 34 deaths, making its result less precise.</p>
 <p><strong>Leakage Prevention</strong>I separated the training and test data before imputation and used only the training data to estimate imputation values. Imputation values, category encoding, and scaling parameters were all learned from set A and applied to sets B and C.</p>
 </div>
 </div>
@@ -9512,7 +9510,7 @@ The cutpoints are 58 and 75 years: <strong>≤58</strong>, <strong>&gt;58–75</
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>I used OpenAI Codex to help organize most of the code and check my report to make sure I covered all the requirements. I found AI useful for reducing coding work and keeping track of what I needed to report.</p>
 <p>AI often generated unnecessary results. For example, when one figure was already sufficient to show the model’s calibration, AI would add additional analyses that made the report longer without adding anything useful to the conclusions I wanted to get.</p>
-<p>I also found AI very cautious when making decisions. For example, I kept zero values for some variables because I didn't know whether they were reasonable. AI often told me that these values were possible. This would not help me to make decisions. I had similar difficulties when deciding how to define subgroups or choose a meaningful classification threshold. These experiences made me realize the importance of using judgment when making decisions. Also we need to maintain a logical chain of thinking, ensure that the content of our report approaches the result step by step, and that the next step is a further elaboration of the previous one.</p>
+<p>I also found AI very cautious when making decisions. For example, I kept zero values for some variables because I didn't know whether they were reasonable. AI often told me that these values were possible. This would not help me to make decisions. I had similar difficulties when deciding how to define subgroups or choose a meaningful classification threshold. We need to maintain a logical chain of thinking, ensure that the content of our report approaches the result step by step, and ensure that the next step is a further elaboration of the previous one.</p>
 </div>
 </div>
 </div>
